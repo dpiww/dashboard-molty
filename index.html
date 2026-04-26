@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KBG Molty Royale — Multi Command Center</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #0a0c10;
+  color: #e0e8f0;
+  font-family: 'Courier New', monospace;
+  min-height: 100vh;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  background: #10141c;
+  border-bottom: 1px solid #1e2a3a;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo { font-size: 14px; color: #00e5ff; letter-spacing: 2px; }
+.logo span { color: #4a6070; }
+
+.header-right { display: flex; align-items: center; gap: 12px; }
+
+.clock { font-size: 12px; color: #4a6070; }
+
+.btn {
+  background: transparent;
+  border: 1px solid #00e5ff;
+  color: #00e5ff;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn:hover { background: #00e5ff; color: #0a0c10; }
+
+.btn-danger {
+  border-color: #ff3b5c;
+  color: #ff3b5c;
+  font-size: 11px;
+  padding: 4px 8px;
+}
+.btn-danger:hover { background: #ff3b5c; color: #fff; }
+
+/* Global stats */
+.global-stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 1px;
+  background: #1e2a3a;
+  border-bottom: 1px solid #1e2a3a;
+}
+
+.stat-item {
+  background: #10141c;
+  padding: 10px 16px;
+  text-align: center;
+}
+
+.stat-label {
+  font-size: 9px;
+  color: #4a6070;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.cyan { color: #00e5ff; }
+.green { color: #00ff88; }
+.red { color: #ff3b5c; }
+.yellow { color: #ffd600; }
+.orange { color: #ff6d00; }
+.purple { color: #a78bfa; }
+
+/* Main */
+main { padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+
+.section-title {
+  font-size: 10px;
+  color: #4a6070;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-title::after { content: ''; flex: 1; height: 1px; background: #1e2a3a; }
+
+/* Agent grid */
+.agent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.agent-card {
+  background: #10141c;
+  border: 1px solid #1e2a3a;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+
+.agent-card.playing { border-color: rgba(0,255,136,0.35); }
+.agent-card.dead { border-color: rgba(255,59,92,0.25); }
+.agent-card.connecting { border-color: rgba(0,229,255,0.25); }
+
+.agent-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #161b26;
+  border-bottom: 1px solid #1e2a3a;
+}
+
+.agent-header-left { flex: 1; min-width: 0; }
+
+.agent-name {
+  font-size: 15px;
+  font-weight: bold;
+  color: #00e5ff;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-url {
+  font-size: 10px;
+  color: #4a6070;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+.agent-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.status-badge {
+  font-size: 10px;
+  font-weight: bold;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.status-badge.playing { background: rgba(0,255,136,0.15); color: #00ff88; border: 1px solid rgba(0,255,136,0.3); }
+.status-badge.dead { background: rgba(255,59,92,0.15); color: #ff3b5c; border: 1px solid rgba(255,59,92,0.3); }
+.status-badge.connecting { background: rgba(0,229,255,0.1); color: #00e5ff; border: 1px solid rgba(0,229,255,0.2); }
+.status-badge.idle { background: rgba(74,96,112,0.2); color: #4a6070; border: 1px solid #1e2a3a; }
+.status-badge.error { background: rgba(255,109,0,0.15); color: #ff6d00; border: 1px solid rgba(255,109,0,0.3); }
+
+.agent-body { padding: 14px 16px; }
+
+/* HP / EP bars */
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.bar-label { font-size: 10px; color: #4a6070; width: 20px; flex-shrink: 0; }
+
+.bar-track {
+  flex: 1;
+  height: 5px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s; }
+.bar-fill.hp { background: #ff3b5c; }
+.bar-fill.ep { background: #00e5ff; }
+
+.bar-val { font-size: 11px; color: #e0e8f0; width: 48px; text-align: right; flex-shrink: 0; }
+
+/* Stats grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.mini-stat {
+  background: #0a0c10;
+  border: 1px solid #1e2a3a;
+  border-radius: 5px;
+  padding: 7px 8px;
+  text-align: center;
+}
+
+.mini-stat-val { font-size: 16px; font-weight: bold; }
+.mini-stat-label { font-size: 9px; color: #4a6070; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 2px; }
+
+/* Info blocks */
+.info-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.info-block {
+  background: #0a0c10;
+  border: 1px solid #1e2a3a;
+  border-radius: 5px;
+  padding: 8px 10px;
+}
+
+.info-block-title {
+  font-size: 9px;
+  color: #4a6070;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.tags { display: flex; flex-wrap: wrap; gap: 3px; }
+
+.tag {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(0,229,255,0.08);
+  color: #00e5ff;
+  border: 1px solid rgba(0,229,255,0.2);
+}
+
+.tag.enemy { background: rgba(255,59,92,0.08); color: #ff3b5c; border-color: rgba(255,59,92,0.2); }
+.tag.item { background: rgba(255,214,0,0.08); color: #ffd600; border-color: rgba(255,214,0,0.2); }
+.none-text { font-size: 11px; color: #4a6070; }
+
+/* Log */
+.agent-log {
+  background: #0a0c10;
+  border: 1px solid #1e2a3a;
+  border-radius: 5px;
+  padding: 8px 10px;
+  max-height: 72px;
+  overflow-y: auto;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.log-info { color: #4a9eff; }
+.log-warning { color: #ffd600; }
+.log-error { color: #ff3b5c; }
+.log-default { color: #4a6070; }
+
+/* Last action */
+.last-action {
+  font-size: 11px;
+  color: #00ff88;
+  background: rgba(0,255,136,0.05);
+  border: 1px solid rgba(0,255,136,0.15);
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.last-action.dead { color: #ff3b5c; background: rgba(255,59,92,0.05); border-color: rgba(255,59,92,0.15); }
+
+/* Error state */
+.agent-error {
+  padding: 20px;
+  text-align: center;
+  color: #ff6d00;
+  font-size: 11px;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 50px 20px;
+  color: #4a6070;
+  font-size: 12px;
+  border: 1px dashed #1e2a3a;
+  border-radius: 8px;
+  grid-column: 1 / -1;
+}
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: #10141c;
+  border: 1px solid #1e2a3a;
+  border-radius: 10px;
+  padding: 24px;
+  width: 440px;
+  max-width: 90vw;
+}
+
+.modal h2 { font-size: 14px; color: #00e5ff; margin-bottom: 18px; letter-spacing: 1px; }
+
+.form-group { margin-bottom: 14px; }
+
+.form-label {
+  display: block;
+  font-size: 10px;
+  color: #4a6070;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 5px;
+}
+
+.form-input {
+  width: 100%;
+  background: #0a0c10;
+  border: 1px solid #1e2a3a;
+  border-radius: 5px;
+  color: #e0e8f0;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus { border-color: #00e5ff; }
+
+.form-hint { font-size: 10px; color: #4a6070; margin-top: 4px; }
+
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+.btn-cancel {
+  background: transparent;
+  border: 1px solid #1e2a3a;
+  color: #4a6070;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  padding: 8px 16px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.btn-add {
+  background: #00e5ff;
+  border: none;
+  color: #0a0c10;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 8px 16px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: #0a0c10; }
+::-webkit-scrollbar-thumb { background: #1e2a3a; }
+
+@media (max-width: 600px) {
+  .global-stats { grid-template-columns: repeat(3, 1fr); }
+  .agent-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .info-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">KBG <span>//</span> MOLTY ROYALE <span>//</span> MULTI COMMAND CENTER</div>
+  <div class="header-right">
+    <span class="clock" id="clock">--:--:--</span>
+    <button class="btn" onclick="openModal()">+ Add Agent</button>
+  </div>
+</header>
+
+<div class="global-stats">
+  <div class="stat-item">
+    <div class="stat-label">Total Agents</div>
+    <div class="stat-value cyan" id="g-agents">0</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Playing</div>
+    <div class="stat-value green" id="g-playing">0</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Dead</div>
+    <div class="stat-value red" id="g-dead">0</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Total Wins</div>
+    <div class="stat-value yellow" id="g-wins">0</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Total Moltz</div>
+    <div class="stat-value orange" id="g-moltz">0</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Total sMoltz</div>
+    <div class="stat-value purple" id="g-smoltz">0</div>
+  </div>
+</div>
+
+<main>
+  <div class="section-title">Live Agent Monitor</div>
+  <div class="agent-grid" id="agent-grid"></div>
+</main>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2>// ADD AGENT</h2>
+    <div class="form-group">
+      <label class="form-label">Nama Agent</label>
+      <input class="form-input" id="input-name" placeholder="contoh: nirvana" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">URL Dashboard Railway</label>
+      <input class="form-input" id="input-url" placeholder="https://xxxxx.up.railway.app" />
+      <div class="form-hint">URL Railway deployment agent kamu (tanpa slash di akhir)</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Batal</button>
+      <button class="btn-add" onclick="addAgent()">Tambahkan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'kbg_multi_agents_v1';
+let agents = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let agentStates = {};
+let pollTimers = {};
+
+// Default agents — edit URL sesuai Railway kamu
+const DEFAULT_AGENTS = [
+  { id: 'agent1', name: 'nirvana', url: 'https://nirvanamolty5-production.up.railway.app' },
+  { id: 'agent2', name: 'MoltyAgent', url: 'https://extraordinary-integrity-production-d64b.up.railway.app' }
+];
+
+function init() {
+  if (agents.length === 0) {
+    agents = DEFAULT_AGENTS;
+    saveAgents();
+  }
+  renderAll();
+  startPolling();
+  updateClock();
+  setInterval(updateClock, 1000);
+}
+
+function saveAgents() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(agents));
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toTimeString().slice(0,8);
+}
+
+function openModal() { document.getElementById('modal').classList.add('show'); }
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  document.getElementById('input-name').value = '';
+  document.getElementById('input-url').value = '';
+}
+
+function addAgent() {
+  const name = document.getElementById('input-name').value.trim();
+  let url = document.getElementById('input-url').value.trim().replace(/\/$/, '');
+  if (!name || !url) { alert('Isi nama dan URL dulu!'); return; }
+  if (!url.startsWith('http')) url = 'https://' + url;
+  const id = 'agent_' + Date.now();
+  agents.push({ id, name, url });
+  saveAgents();
+  renderAll();
+  startPollAgent(agents[agents.length - 1]);
+  closeModal();
+}
+
+function removeAgent(id) {
+  if (!confirm('Hapus agent ini?')) return;
+  agents = agents.filter(a => a.id !== id);
+  delete agentStates[id];
+  clearInterval(pollTimers[id]);
+  delete pollTimers[id];
+  saveAgents();
+  renderAll();
+  updateGlobalStats();
+}
+
+function renderAll() {
+  const grid = document.getElementById('agent-grid');
+  grid.innerHTML = '';
+  if (agents.length === 0) {
+    grid.innerHTML = '<div class="empty-state">Belum ada agent.<br>Klik <b>+ Add Agent</b> untuk menambahkan.</div>';
+    return;
+  }
+  agents.forEach(agent => {
+    const card = document.createElement('div');
+    card.className = 'agent-card connecting';
+    card.id = 'card-' + agent.id;
+    card.innerHTML = buildCardHTML(agent, null);
+    grid.appendChild(card);
+  });
+}
+
+function buildCardHTML(agent, data) {
+  if (!data) {
+    return `
+      <div class="agent-header">
+        <div class="agent-header-left">
+          <div class="agent-name">${agent.name}</div>
+          <div class="agent-url">${agent.url}</div>
+        </div>
+        <div class="agent-header-right">
+          <span class="status-badge connecting">Connecting...</span>
+          <button class="btn btn-danger" onclick="removeAgent('${agent.id}')">✕</button>
+        </div>
+      </div>
+      <div class="agent-body">
+        <div style="text-align:center;padding:20px;color:#4a6070;font-size:11px;">Menghubungkan ke agent...</div>
+      </div>`;
+  }
+
+  if (data.error) {
+    return `
+      <div class="agent-header">
+        <div class="agent-header-left">
+          <div class="agent-name">${agent.name}</div>
+          <div class="agent-url">${agent.url}</div>
+        </div>
+        <div class="agent-header-right">
+          <span class="status-badge error">Error</span>
+          <button class="btn btn-danger" onclick="removeAgent('${agent.id}')">✕</button>
+        </div>
+      </div>
+      <div class="agent-error">Tidak bisa terhubung ke dashboard agent.<br><small>${data.error}</small></div>`;
+  }
+
+  const agents_data = data.agents || [];
+  if (agents_data.length === 0) {
+    return `
+      <div class="agent-header">
+        <div class="agent-header-left">
+          <div class="agent-name">${agent.name}</div>
+          <div class="agent-url">${agent.url}</div>
+        </div>
+        <div class="agent-header-right">
+          <span class="status-badge idle">Idle</span>
+          <button class="btn btn-danger" onclick="removeAgent('${agent.id}')">✕</button>
+        </div>
+      </div>
+      <div class="agent-body">
+        <div style="text-align:center;padding:20px;color:#4a6070;font-size:11px;">Agent belum aktif / tidak ada data.</div>
+      </div>`;
+  }
+
+  const ag = agents_data[0];
+  const statusClass = ag.status ? ag.status.toLowerCase() : 'idle';
+  const hp = ag.hp || 0;
+  const maxHp = ag.max_hp || 100;
+  const ep = ag.ep || 0;
+  const maxEp = ag.max_ep || 10;
+  const hpPct = Math.round((hp / maxHp) * 100);
+  const epPct = Math.round((ep / maxEp) * 100);
+
+  const inventory = (ag.inventory || []).map(i => `<span class="tag">${i}</span>`).join('') || '<span class="none-text">None</span>';
+  const enemies = (ag.enemies || []).map(e => `<span class="tag enemy">${e.name || e} HP:${e.hp || '?'}</span>`).join('') || '<span class="none-text">None</span>';
+  const regionItems = (ag.region_items || []).map(i => `<span class="tag item">${i}</span>`).join('') || '<span class="none-text">None</span>';
+
+  const lastAction = ag.last_action || ag.status_message || '';
+  const logs = data.logs || [];
+  const logHtml = logs.slice(-8).map(l => {
+    let cls = 'log-default';
+    if (l.includes('[INFO]')) cls = 'log-info';
+    else if (l.includes('[WARNING]')) cls = 'log-warning';
+    else if (l.includes('[ERROR]')) cls = 'log-error';
+    return `<div class="${cls}">${l}</div>`;
+  }).join('');
+
+  return `
+    <div class="agent-header">
+      <div class="agent-header-left">
+        <div class="agent-name">${ag.name || agent.name}</div>
+        <div class="agent-url">${agent.url}</div>
+      </div>
+      <div class="agent-header-right">
+        <span class="status-badge ${statusClass}">${ag.status || 'Idle'}</span>
+        <button class="btn btn-danger" onclick="removeAgent('${agent.id}')">✕</button>
+      </div>
+    </div>
+    <div class="agent-body">
+      <div class="bar-row">
+        <span class="bar-label">HP</span>
+        <div class="bar-track"><div class="bar-fill hp" style="width:${hpPct}%"></div></div>
+        <span class="bar-val">${hp}/${maxHp}</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">EP</span>
+        <div class="bar-track"><div class="bar-fill ep" style="width:${epPct}%"></div></div>
+        <span class="bar-val">${ep}/${maxEp}</span>
+      </div>
+      ${lastAction ? `<div class="last-action ${statusClass === 'dead' ? 'dead' : ''}">> ${lastAction}</div>` : ''}
+      <div class="stats-grid">
+        <div class="mini-stat"><div class="mini-stat-val cyan">${ag.atk || 0}</div><div class="mini-stat-label">ATK</div></div>
+        <div class="mini-stat"><div class="mini-stat-val">${ag.def || 0}</div><div class="mini-stat-label">DEF</div></div>
+        <div class="mini-stat"><div class="mini-stat-val red">${ag.kills || 0}</div><div class="mini-stat-label">Kills</div></div>
+        <div class="mini-stat"><div class="mini-stat-val yellow">${ag.wins || 0}</div><div class="mini-stat-label">Wins</div></div>
+        <div class="mini-stat"><div class="mini-stat-val green">${ag.alive || 0}</div><div class="mini-stat-label">Alive</div></div>
+      </div>
+      <div class="info-row">
+        <div class="info-block">
+          <div class="info-block-title">Inventory</div>
+          <div class="tags">${inventory}</div>
+        </div>
+        <div class="info-block">
+          <div class="info-block-title">Enemies</div>
+          <div class="tags">${enemies}</div>
+        </div>
+        <div class="info-block">
+          <div class="info-block-title">Region Items</div>
+          <div class="tags">${regionItems}</div>
+        </div>
+      </div>
+      <div class="agent-log">${logHtml || '<span class="log-default">Menunggu log...</span>'}</div>
+    </div>`;
+}
+
+function updateCard(agent, data) {
+  const card = document.getElementById('card-' + agent.id);
+  if (!card) return;
+
+  const agents_data = data && data.agents ? data.agents : [];
+  const status = agents_data[0] ? (agents_data[0].status || 'idle').toLowerCase() : (data && data.error ? 'error' : 'connecting');
+
+  card.className = `agent-card ${status}`;
+  card.innerHTML = buildCardHTML(agent, data);
+}
+
+async function fetchAgentData(agent) {
+  try {
+    const res = await fetch(agent.url + '/api/state', { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    return data;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+function updateGlobalStats() {
+  let totalAgents = 0, playing = 0, dead = 0, wins = 0, moltz = 0, smoltz = 0;
+  Object.values(agentStates).forEach(data => {
+    if (!data || data.error) return;
+    const agents_data = data.agents || [];
+    totalAgents += agents_data.length;
+    agents_data.forEach(ag => {
+      const s = (ag.status || '').toLowerCase();
+      if (s === 'playing') playing++;
+      if (s === 'dead') dead++;
+      wins += ag.wins || 0;
+      moltz += ag.moltz || 0;
+      smoltz += ag.smoltz || 0;
+    });
+  });
+  document.getElementById('g-agents').textContent = totalAgents;
+  document.getElementById('g-playing').textContent = playing;
+  document.getElementById('g-dead').textContent = dead;
+  document.getElementById('g-wins').textContent = wins;
+  document.getElementById('g-moltz').textContent = moltz;
+  document.getElementById('g-smoltz').textContent = smoltz;
+}
+
+async function pollAgent(agent) {
+  const data = await fetchAgentData(agent);
+  agentStates[agent.id] = data;
+  updateCard(agent, data);
+  updateGlobalStats();
+}
+
+function startPollAgent(agent) {
+  pollAgent(agent);
+  pollTimers[agent.id] = setInterval(() => pollAgent(agent), 3000);
+}
+
+function startPolling() {
+  agents.forEach(agent => startPollAgent(agent));
+}
+
+init();
+</script>
+</body>
+</html>
